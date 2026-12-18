@@ -1175,3 +1175,37 @@
   </script>
 </body>
 </html>
+<section id="khatmah-section" style="margin:24px 0;padding:20px;border:1px solid #d4af37;border-radius:16px;background:#111827;color:#f9fafb;text-align:center;">
+  <h2 style="margin:0 0 12px;color:#d4af37;font-family:'Amiri',serif;">دعاء ختم القرآن الكريم</h2>
+  <p id="khatmah-text" style="line-height:2.1;font-size:1.15rem;margin:0 0 16px;">
+    اللهم ارحمنا بالقرآن واجعله لنا إماماً ونوراً وهدى ورحمة، اللهم ذكّرنا منه ما نسينا وعلّمنا منه ما جهلنا، وارزقنا تلاوته آناء الليل وأطراف النهار، واجعله لنا حجة يا رب العالمين.
+  </p>
+  <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+    <button type="button" onclick="toggleKhatmahAudio()" style="padding:10px 18px;border-radius:10px;border:none;background:#d4af37;color:#0b1120;font-weight:700;cursor:pointer;">
+      تشغيل / إيقاف الدعاء
+    </button>
+    <button type="button" onclick="copyKhatmahText()" style="padding:10px 18px;border-radius:10px;border:1px solid #d4af37;background:transparent;color:#d4af37;cursor:pointer;">
+      نسخ الدعاء
+    </button>
+  </div>
+  <audio id="khatmah-audio" preload="none" src="https://server8.mp3quran.net/afs/doa.mp3"></audio>
+</section>
+
+<script>
+  function toggleKhatmahAudio() {
+    const audio = document.getElementById('khatmah-audio');
+    if (!audio) return;
+    if (audio.paused) {
+      audio.play().catch(() => {});
+    } else {
+      audio.pause();
+    }
+  }
+
+  function copyKhatmahText() {
+    const text = document.getElementById('khatmah-text')?.innerText || '';
+    if (navigator.clipboard && text) {
+      navigator.clipboard.writeText(text).catch(() => {});
+    }
+  }
+</script>
