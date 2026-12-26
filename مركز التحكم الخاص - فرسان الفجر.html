@@ -1,0 +1,1077 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>مركز التحكم الخاص - فرسان الفجر</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { cairo: ['Cairo', 'sans-serif'] },
+          colors: {
+            navy: { bg: '#070d19', deep: '#0b1426', card: '#101b33', hover: '#162442', border: '#1f3054' },
+            gold: { 400: '#fbbf24', 500: '#f59e0b', 600: '#d97706' }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    * { font-family: 'Cairo', sans-serif; -webkit-tap-highlight-color: transparent; }
+    body { background: #070d19; color: #f1f5f9; }
+    .card { background: #101b33; border: 1px solid #1f3054; border-radius: 1.25rem; }
+    .inp { width: 100%; background: #0b1426; border: 1px solid #1f3054; color: #fff; border-radius: 0.75rem; padding: 0.65rem 0.85rem; font-size: 0.875rem; font-weight: 700; outline: none; }
+    .inp:focus { border-color: #f59e0b; }
+    .btn { border-radius: 0.75rem; padding: 0.65rem 1rem; font-weight: 800; font-size: 0.85rem; cursor: pointer; transition: 0.15s; }
+    .btn-gold { background: #f59e0b; color: #070d19; }
+    .btn-gold:hover { background: #fbbf24; }
+    .btn-dark { background: #0b1426; color: #e2e8f0; border: 1px solid #1f3054; }
+    .btn-dark:hover { background: #162442; }
+    .btn-red { background: rgba(244,63,94,0.16); color: #fda4af; border: 1px solid rgba(244,63,94,0.45); }
+    .btn-red:hover { background: #e11d48; color: #fff; }
+    .btn-green { background: rgba(16,185,129,0.16); color: #6ee7b7; border: 1px solid rgba(16,185,129,0.45); }
+    .btn-green:hover { background: #059669; color: #fff; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .tab-btn.active { background: #f59e0b; color: #070d19; border-color: #f59e0b; }
+  </style>
+</head>
+<body class="min-h-screen pb-16">
+
+  <!-- Toast -->
+  <div id="toastBox" class="fixed top-4 left-1/2 -translate-x-1/2 z-[1000] space-y-2 pointer-events-none w-[92%] max-w-sm"></div>
+
+  <!-- شاشة قفل مركز التحكم -->
+  <div id="adminLockScreen" class="fixed inset-0 z-[900] bg-navy-bg flex items-center justify-center p-4">
+    <div class="card max-w-xs w-full p-6 text-center space-y-4 border-gold-500/40 shadow-2xl">
+      <div class="w-16 h-16 mx-auto rounded-2xl bg-gradient-to-br from-gold-400 to-gold-600 flex items-center justify-center text-navy-bg text-3xl shadow-lg">🛡️</div>
+      <div>
+        <h1 class="text-xl font-black text-gold-400">مركز التحكم الخاص</h1>
+        <p class="text-xs text-slate-400 mt-1">لوحة إدارة كاملة ومباشرة لموقع فرسان الفجر</p>
+      </div>
+      <input id="adminLockInput" type="password" inputmode="numeric" placeholder="أدخل كلمة السر الخاصة..." onkeydown="if(event.key==='Enter') unlockAdmin()" class="inp text-center tracking-widest text-base" />
+      <div id="adminLockError" class="text-xs font-bold text-rose-400 min-h-[16px]"></div>
+      <button type="button" onclick="unlockAdmin()" class="btn btn-gold w-full">دخول مركز التحكم</button>
+    </div>
+  </div>
+
+  <!-- الواجهة الرئيسية لمركز التحكم -->
+  <div id="adminApp" class="hidden max-w-5xl mx-auto px-3 pt-4 space-y-4">
+
+    <!-- Header -->
+    <header class="card p-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-gold-400 to-gold-600 flex items-center justify-center text-navy-bg text-xl font-black">🛡️</div>
+        <div>
+          <h1 class="text-lg font-black text-gold-400 leading-tight">مركز التحكم الكامل • فرسان الفجر</h1>
+          <div class="flex items-center gap-2 text-[11px] font-bold">
+            <span id="connDot" class="inline-block w-2 h-2 rounded-full bg-amber-400"></span>
+            <span id="connText" class="text-slate-300">جاري الاتصال بقاعدة البيانات...</span>
+          </div>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <span id="siteStatusBadge" class="px-2.5 py-1 rounded-full text-[11px] font-black bg-emerald-500/15 text-emerald-300 border border-emerald-500/35">الموقع يعمل</span>
+        <button type="button" onclick="lockAdmin()" class="btn btn-dark text-xs py-1.5 px-3">قفل 🔒</button>
+      </div>
+    </header>
+
+    <!-- Tabs -->
+    <nav class="flex gap-2 overflow-x-auto no-scrollbar pb-1">
+      <button type="button" data-tab="overview" onclick="switchTab('overview')" class="tab-btn active btn btn-dark shrink-0 text-xs">📊 الرئيسية</button>
+      <button type="button" data-tab="lock" onclick="switchTab('lock')" class="tab-btn btn btn-dark shrink-0 text-xs">🛠️ الصيانة والقفل</button>
+      <button type="button" data-tab="theme" onclick="switchTab('theme')" class="tab-btn btn btn-dark shrink-0 text-xs">🎨 الألوان والنصوص</button>
+      <button type="button" data-tab="sections" onclick="switchTab('sections')" class="tab-btn btn btn-dark shrink-0 text-xs">➕ خانات مخصصة</button>
+      <button type="button" data-tab="broadcast" onclick="switchTab('broadcast')" class="tab-btn btn btn-dark shrink-0 text-xs">📢 الرسائل والإشعارات</button>
+      <button type="button" data-tab="devices" onclick="switchTab('devices')" class="tab-btn btn btn-dark shrink-0 text-xs">🕵️ الزيارات والحظر (IP)</button>
+      <button type="button" data-tab="students" onclick="switchTab('students')" class="tab-btn btn btn-dark shrink-0 text-xs">👥 الطلاب وكلمات السر</button>
+    </nav>
+
+    <!-- TAB 1: OVERVIEW -->
+    <section id="tab-overview" class="tab-panel space-y-4">
+      <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+        <div class="card p-4 text-center"><div class="text-xs text-slate-400 font-bold">إجمالي الطلاب</div><div id="statStudents" class="text-2xl font-black text-white mt-1">0</div></div>
+        <div class="card p-4 text-center"><div class="text-xs text-slate-400 font-bold">حضور اليوم</div><div id="statToday" class="text-2xl font-black text-emerald-400 mt-1">0</div></div>
+        <div class="card p-4 text-center"><div class="text-xs text-slate-400 font-bold">أجهزة بملفات الطلاب</div><div id="statStudentDevs" class="text-2xl font-black text-sky-400 mt-1">0</div></div>
+        <div class="card p-4 text-center"><div class="text-xs text-slate-400 font-bold">سجل الزيارات</div><div id="statVisits" class="text-2xl font-black text-gold-400 mt-1">0</div></div>
+        <div class="card p-4 text-center"><div class="text-xs text-slate-400 font-bold">الأجهزة المحظورة</div><div id="statBanned" class="text-2xl font-black text-rose-400 mt-1">0</div></div>
+        <div class="card p-4 text-center"><div class="text-xs text-slate-400 font-bold">الخانات المخصصة</div><div id="statSections" class="text-2xl font-black text-purple-400 mt-1">0</div></div>
+      </div>
+      <div class="card p-4 space-y-3">
+        <h2 class="text-sm font-black text-gold-400">إجراءات سريعة</h2>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          <button type="button" onclick="quickToggleMaintenance()" id="quickMaintBtn" class="btn btn-red">🛠️ تفعيل وضع الصيانة فوراً</button>
+          <button type="button" onclick="switchTab('broadcast')" class="btn btn-gold">📢 إرسال رسالة لجميع الأجهزة</button>
+          <button type="button" onclick="exportBackupJson()" class="btn btn-green">💾 تصدير نسخة احتياطية كاملة</button>
+        </div>
+      </div>
+      <div class="card p-4 space-y-2">
+        <h2 class="text-sm font-black text-gold-400">آخر 5 زيارات دخلت الموقع</h2>
+        <div id="overviewRecentVisits" class="space-y-2 text-xs text-slate-300"></div>
+      </div>
+    </section>
+
+    <!-- TAB 2: LOCK & MAINTENANCE -->
+    <section id="tab-lock" class="tab-panel hidden space-y-4">
+      <div class="card p-4 space-y-4">
+        <h2 class="text-base font-black text-gold-400">توقيف الموقع / وضع الصيانة</h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <label class="flex items-center justify-between gap-3 p-3 rounded-xl bg-navy-deep border border-navy-border cursor-pointer">
+            <span class="text-sm font-bold">تفعيل وضع الصيانة / القفل</span>
+            <input id="cfgMaintenance" type="checkbox" class="w-5 h-5 accent-amber-500" />
+          </label>
+          <select id="cfgLockScope" class="inp">
+            <option value="all">إغلاق عن الجميع (الأهل والمشرفين)</option>
+            <option value="parents">إغلاق عن أولياء الأمور فقط</option>
+          </select>
+        </div>
+        <div class="space-y-2">
+          <label class="text-xs font-bold text-slate-300">عنوان الشاشة التي ستظهر للزوار</label>
+          <input id="cfgLockTitle" type="text" class="inp" placeholder="مثال: الموقع قيد الصيانة" />
+        </div>
+        <div class="space-y-2">
+          <label class="text-xs font-bold text-slate-300">الرسالة التي ستظهر لهم</label>
+          <textarea id="cfgLockMessage" rows="3" class="inp" placeholder="اكتب ما تريد أن يراه كل من يفتح الموقع..."></textarea>
+        </div>
+        <div class="space-y-2">
+          <label class="text-xs font-bold text-slate-300">موعد العودة المتوقع (اختياري)</label>
+          <input id="cfgLockReturn" type="text" class="inp" placeholder="مثال: الساعة 6:00 صباحاً" />
+        </div>
+        <button type="button" onclick="saveLockConfig()" class="btn btn-gold w-full">حفظ وتطبيق فوراً على الموقع</button>
+      </div>
+    </section>
+
+    <!-- TAB 3: THEME & TEXTS -->
+    <section id="tab-theme" class="tab-panel hidden space-y-4">
+      <div class="card p-4 space-y-4">
+        <h2 class="text-base font-black text-gold-400">ألوان الموقع الجاهزة</h2>
+        <div class="flex flex-wrap gap-2">
+          <button type="button" onclick="applyPresetTheme('#070d19','#101b33','#f59e0b','#f1f5f9')" class="btn btn-dark text-xs">🌙 كحلي ذهبي أصلي</button>
+          <button type="button" onclick="applyPresetTheme('#051b14','#0b2b20','#10b981','#ecfdf5')" class="btn btn-dark text-xs">🌿 زمردي إسلامي</button>
+          <button type="button" onclick="applyPresetTheme('#081229','#112247','#38bdf8','#f0f9ff')" class="btn btn-dark text-xs">💎 أزرق ملكي</button>
+          <button type="button" onclick="applyPresetTheme('#130b24','#21143d','#a855f7','#faf5ff')" class="btn btn-dark text-xs">🔮 بنفسجي ليلي</button>
+          <button type="button" onclick="applyPresetTheme('#111827','#1f2937','#f97316','#f9fafb')" class="btn btn-dark text-xs">🔥 رمادي برتقالي</button>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <label class="space-y-1 text-xs font-bold"><span>لون الخلفية</span><input id="thBg" type="color" class="w-full h-10 rounded-lg cursor-pointer bg-navy-deep border border-navy-border" value="#070d19" /></label>
+          <label class="space-y-1 text-xs font-bold"><span>لون البطاقات</span><input id="thCard" type="color" class="w-full h-10 rounded-lg cursor-pointer bg-navy-deep border border-navy-border" value="#101b33" /></label>
+          <label class="space-y-1 text-xs font-bold"><span>اللون الأساسي</span><input id="thPrimary" type="color" class="w-full h-10 rounded-lg cursor-pointer bg-navy-deep border border-navy-border" value="#f59e0b" /></label>
+          <label class="space-y-1 text-xs font-bold"><span>لون النصوص</span><input id="thText" type="color" class="w-full h-10 rounded-lg cursor-pointer bg-navy-deep border border-navy-border" value="#f1f5f9" /></label>
+        </div>
+      </div>
+
+      <div class="card p-4 space-y-3">
+        <h2 class="text-base font-black text-gold-400">نصوص وعناصر الموقع</h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="space-y-1"><label class="text-xs font-bold text-slate-300">اسم المسابقة / العنوان الرئيسي</label><input id="cfgSiteTitle" type="text" class="inp" placeholder="فرسان الفجر" /></div>
+          <div class="space-y-1"><label class="text-xs font-bold text-slate-300">الوصف تحت العنوان</label><input id="cfgSiteSubtitle" type="text" class="inp" placeholder="مسجد أبي بكر الصديق" /></div>
+          <div class="space-y-1"><label class="text-xs font-bold text-slate-300">نص زر المشرفين</label><input id="cfgSupBtnText" type="text" class="inp" placeholder="تسجيل الدخول للمشرفين" /></div>
+          <div class="space-y-1"><label class="text-xs font-bold text-slate-300">نص زر أولياء الأمور</label><input id="cfgParBtnText" type="text" class="inp" placeholder="خانة الدخول لأولياء الأمور" /></div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-2">
+          <label class="flex items-center justify-between p-2.5 rounded-xl bg-navy-deep border border-navy-border text-xs font-bold cursor-pointer"><span>إخفاء زر المشرفين</span><input id="cfgHideSup" type="checkbox" class="w-4 h-4 accent-amber-500" /></label>
+          <label class="flex items-center justify-between p-2.5 rounded-xl bg-navy-deep border border-navy-border text-xs font-bold cursor-pointer"><span>إخفاء زر الأهل</span><input id="cfgHidePar" type="checkbox" class="w-4 h-4 accent-amber-500" /></label>
+          <label class="flex items-center justify-between p-2.5 rounded-xl bg-navy-deep border border-navy-border text-xs font-bold cursor-pointer"><span>تعطيل البحث</span><input id="cfgDisableSearch" type="checkbox" class="w-4 h-4 accent-amber-500" /></label>
+        </div>
+        <div class="flex gap-2">
+          <button type="button" onclick="saveThemeConfig()" class="btn btn-gold flex-1">حفظ الألوان والنصوص فوراً</button>
+          <button type="button" onclick="resetThemeConfig()" class="btn btn-dark">إرجاع الأصلي</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: CUSTOM SECTIONS -->
+    <section id="tab-sections" class="tab-panel hidden space-y-4">
+      <div class="card p-4 space-y-3">
+        <h2 class="text-base font-black text-gold-400">إضافة خانة أو بطاقة جديدة في الموقع</h2>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          <input id="secTitle" type="text" class="inp sm:col-span-2" placeholder="عنوان الخانة (مثال: تذكير بموعد الجائزة)" />
+          <input id="secIcon" type="text" class="inp text-center" placeholder="أيقونة (مثال: 📌)" value="📌" />
+        </div>
+        <textarea id="secBody" rows="3" class="inp" placeholder="النص داخل الخانة..."></textarea>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+          <select id="secLocation" class="inp">
+            <option value="entry">واجهة الدخول</option>
+            <option value="parents">بوابة أولياء الأمور</option>
+            <option value="profile">داخل ملف الطالب</option>
+          </select>
+          <select id="secColor" class="inp">
+            <option value="gold">ذهبي</option>
+            <option value="green">أخضر</option>
+            <option value="blue">أزرق</option>
+            <option value="purple">بنفسجي</option>
+            <option value="red">أحمر</option>
+            <option value="navy">كحلي</option>
+          </select>
+          <input id="secOrder" type="number" class="inp" value="1" placeholder="الترتيب" />
+          <input id="secLinkLabel" type="text" class="inp" placeholder="نص الزر (اختياري)" />
+        </div>
+        <input id="secLinkUrl" type="url" class="inp" placeholder="رابط عند الضغط على الزر (اختياري https://...)" dir="ltr" />
+        <button type="button" onclick="addCustomSection()" class="btn btn-gold w-full">➕ إضافة الخانة للموقع مباشرة</button>
+      </div>
+      <div class="card p-4 space-y-3">
+        <h2 class="text-sm font-black text-gold-400">الخانات المضافة حالياً</h2>
+        <div id="sectionsList" class="space-y-2.5 text-xs"></div>
+      </div>
+    </section>
+
+    <!-- TAB 5: BROADCASTS & BANNER -->
+    <section id="tab-broadcast" class="tab-panel hidden space-y-4">
+      <div class="card p-4 space-y-3">
+        <h2 class="text-base font-black text-gold-400">📢 إرسال رسالة / إشعار فوري لجميع الأجهزة</h2>
+        <input id="bcTitle" type="text" class="inp" placeholder="عنوان الرسالة (مثال: هام جداً من مسجد أبي بكر الصديق)" />
+        <textarea id="bcBody" rows="3" class="inp" placeholder="اكتب نص الرسالة التي ستظهر نافذة منبثقة وإشعار لكل من يفتح الموقع..."></textarea>
+        <button type="button" onclick="sendBroadcast()" class="btn btn-gold w-full">إرسال الرسالة للجميع الآن</button>
+      </div>
+
+      <div class="card p-4 space-y-3">
+        <h2 class="text-base font-black text-gold-400">📌 شريط الإعلان العلوي الثابت</h2>
+        <label class="flex items-center justify-between p-3 rounded-xl bg-navy-deep border border-navy-border text-sm font-bold cursor-pointer">
+          <span>إظهار الشريط أعلى الموقع</span>
+          <input id="annEnabled" type="checkbox" class="w-5 h-5 accent-amber-500" />
+        </label>
+        <input id="annText" type="text" class="inp" placeholder="نص الشريط العلوي..." />
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <select id="annColor" class="inp">
+            <option value="gold">ذهبي</option>
+            <option value="green">أخضر</option>
+            <option value="blue">أزرق</option>
+            <option value="red">أحمر</option>
+            <option value="purple">بنفسجي</option>
+          </select>
+          <input id="annLink" type="url" class="inp" placeholder="رابط اختياري (https://...)" dir="ltr" />
+        </div>
+        <button type="button" onclick="saveAnnouncement()" class="btn btn-green w-full">حفظ شريط الإعلان</button>
+      </div>
+
+      <div class="card p-4 space-y-3 border-gold-500/40">
+        <h2 class="text-base font-black text-gold-400">✨ تعديل خانة «التحديثات الجديدة» في واجهة الدخول</h2>
+        <label class="flex items-center justify-between p-3 rounded-xl bg-navy-deep border border-navy-border text-sm font-bold cursor-pointer">
+          <span>إظهار بطاقة التحديث الجديد</span>
+          <input id="updEnabled" type="checkbox" class="w-5 h-5 accent-amber-500" checked />
+        </label>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <input id="updBadge" type="text" class="inp" placeholder="الشارة (مثال: التحديث الجديد)" />
+          <input id="updTitle" type="text" class="inp" placeholder="العنوان (مثال: أبرز الإضافات في مسابقة فرسان الفجر)" />
+        </div>
+        <div class="space-y-1">
+          <label class="text-xs font-bold text-slate-300">عناصر التحديث (اكتب كل نقطة في سطر جديد)</label>
+          <textarea id="updItems" rows="5" class="inp leading-relaxed" placeholder="إضافة ميزة جديدة...&#10;تحسين سرعة الكاميرا...&#10;تحديث لوحة الشرف..."></textarea>
+        </div>
+        <button type="button" onclick="saveUpdatesConfig()" class="btn btn-gold w-full">حفظ وتحديث القائمة في الموقع فوراً</button>
+      </div>
+
+      <div class="card p-4 space-y-3">
+        <h2 class="text-sm font-black text-gold-400">إرسال إشعار لولي أمر طالب محدد</h2>
+        <select id="directNotifyStudent" class="inp"></select>
+        <input id="directNotifyTitle" type="text" class="inp" placeholder="عنوان الإشعار..." />
+        <textarea id="directNotifyBody" rows="2" class="inp" placeholder="نص الإشعار..."></textarea>
+        <button type="button" onclick="sendDirectStudentNotify()" class="btn btn-dark w-full border-gold-500/40 text-gold-400">إرسال لهذا الطالب فقط</button>
+      </div>
+    </section>
+
+    <!-- TAB 6: DEVICES, VISITS & BAN -->
+    <section id="tab-devices" class="tab-panel hidden space-y-4">
+      <div class="card p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-base font-black text-gold-400">🕵️ سجل كل من فتح رابط الموقع (مع IP والمواصفات)</h2>
+          <button type="button" onclick="clearVisitsLog()" class="btn btn-red text-xs py-1.5 px-3">مسح السجل</button>
+        </div>
+        <input id="visitsSearch" type="text" oninput="renderVisitsList()" class="inp" placeholder="ابحث باسم الجهاز، الـ IP، المدينة، أو اسم الطالب الذي فتحه..." />
+        <div id="visitsList" class="space-y-2.5 max-h-[55vh] overflow-y-auto pr-1"></div>
+      </div>
+
+      <div class="card p-4 space-y-3">
+        <h2 class="text-base font-black text-rose-400">⛔ الأجهزة وعناوين الـ IP المحظورة</h2>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          <input id="manualBanVal" type="text" class="inp" placeholder="معرّف جهاز (DEV-...) أو IP" dir="ltr" />
+          <input id="manualBanReason" type="text" class="inp" placeholder="سبب الحظر (يظهر له)" />
+          <button type="button" onclick="manualBan()" class="btn btn-red">حظر فوري</button>
+        </div>
+        <div id="bannedList" class="space-y-2 text-xs"></div>
+      </div>
+    </section>
+
+    <!-- TAB 7: STUDENTS & PASSCODES -->
+    <section id="tab-students" class="tab-panel hidden space-y-4">
+      <div class="card p-4 space-y-3 border-gold-500/40">
+        <h2 class="text-base font-black text-gold-400">🔑 تغيير كلمات السر الرئيسية</h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="p-3 rounded-xl bg-navy-deep border border-navy-border space-y-2">
+            <label class="text-xs font-bold text-slate-300">رمز دخول المشرفين (الافتراضي: 5 أرقام)</label>
+            <input id="newSupPass" type="text" class="inp" placeholder="اكتب رمز المشرف الجديد..." dir="ltr" />
+            <button type="button" onclick="updateSupervisorPass()" class="btn btn-gold w-full text-xs">تغيير قفل المشرفين فوراً</button>
+          </div>
+          <div class="p-3 rounded-xl bg-navy-deep border border-navy-border space-y-2">
+            <label class="text-xs font-bold text-slate-300">كلمة سر مركز التحكم هذا (admin.html)</label>
+            <input id="newAdminPass" type="text" class="inp" placeholder="اكتب كلمة السر الجديدة..." dir="ltr" />
+            <button type="button" onclick="updateAdminPass()" class="btn btn-green w-full text-xs">تغيير كلمة سر مركز التحكم</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-base font-black text-gold-400">👥 جميع الطلاب وعدد الأجهزة الداخلة بكل ملف</h2>
+          <span id="totalStudentsCount" class="text-xs font-bold text-slate-400"></span>
+        </div>
+        <input id="studentsSearch" type="text" oninput="renderStudentsAdmin()" class="inp" placeholder="ابحث باسم الطالب أو كود البطاقة أو كلمة السر..." />
+        <div id="studentsAdminList" class="space-y-2.5 max-h-[60vh] overflow-y-auto pr-1"></div>
+      </div>
+
+      <div class="card p-4 space-y-3">
+        <h2 class="text-sm font-black text-gold-400">⚙️ إعدادات المسابقة وتلجرام</h2>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+          <input id="setContestDays" type="number" class="inp" placeholder="أيام المسابقة" />
+          <input id="setStartDate" type="date" class="inp" />
+          <input id="setTgChatId" type="text" class="inp" placeholder="Telegram Chat ID" dir="ltr" />
+          <input id="setTgEndpoint" type="url" class="inp" placeholder="Webhook URL (اختياري)" dir="ltr" />
+        </div>
+        <button type="button" onclick="saveContestSettings()" class="btn btn-dark w-full border-gold-500/40 text-gold-400">حفظ إعدادات المسابقة وتلجرام</button>
+      </div>
+    </section>
+
+  </div>
+
+  <!-- نافذة تعديل طالب وإدارة أجهزته -->
+  <div id="studentModal" class="hidden fixed inset-0 z-[800] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+    <div class="card max-w-md w-full p-5 space-y-3 relative my-8">
+      <button type="button" onclick="closeStudentModal()" class="absolute top-3.5 left-3.5 w-8 h-8 rounded-full bg-navy-deep text-slate-300 font-bold cursor-pointer">✕</button>
+      <h3 id="smTitle" class="text-lg font-black text-gold-400">تعديل ملف الطالب</h3>
+      <input type="hidden" id="smId" />
+      <div class="space-y-1"><label class="text-xs font-bold text-slate-300">اسم الطالب</label><input id="smName" type="text" class="inp" /></div>
+      <div class="space-y-1"><label class="text-xs font-bold text-slate-300">كلمة سر الطالب</label><input id="smPass" type="text" class="inp" /></div>
+      <div class="space-y-1">
+        <label class="text-xs font-bold text-slate-300">السلوك</label>
+        <select id="smBehavior" class="inp">
+          <option value="">بدون تقييم</option>
+          <option value="excellent">السلوك المتميز</option>
+          <option value="very_good">السلوك الجيد جداً</option>
+          <option value="good">السلوك الجيد</option>
+          <option value="needs_follow">بحاجة لمتابعة</option>
+          <option value="alert">تنبيه سلوكي</option>
+        </select>
+      </div>
+      <div class="space-y-1"><label class="text-xs font-bold text-slate-300">ملاحظة المشرف لولي الأمر</label><textarea id="smNote" rows="2" class="inp"></textarea></div>
+      <div class="flex gap-2">
+        <button type="button" onclick="saveStudentModal()" class="btn btn-gold flex-1">حفظ التعديلات</button>
+        <button type="button" onclick="deleteStudentModal()" class="btn btn-red">حذف الطالب</button>
+      </div>
+      <div class="pt-3 border-t border-navy-border space-y-2">
+        <div class="flex items-center justify-between">
+          <h4 class="text-xs font-black text-sky-400">📱 الأجهزة الداخلة في ملف هذا الطالب</h4>
+          <span id="smDevCount" class="text-[11px] font-black text-slate-300"></span>
+        </div>
+        <div id="smDevicesList" class="space-y-2 max-h-48 overflow-y-auto text-xs"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- نافذة حظر جهاز أو IP مع المدة والسبب -->
+  <div id="banModal" class="hidden fixed inset-0 z-[850] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="card max-w-sm w-full p-5 space-y-3 border-rose-500/45 relative">
+      <button type="button" onclick="closeBanModal()" class="absolute top-3.5 left-3.5 w-8 h-8 rounded-full bg-navy-deep text-slate-300 font-bold cursor-pointer">✕</button>
+      <h3 class="text-lg font-black text-rose-400">⛔ حظر جهاز / اتصال</h3>
+      <div class="text-xs font-bold text-slate-300 bg-navy-deep border border-navy-border rounded-xl px-3 py-2">
+        الهدف: <span id="banTargetLabel" class="font-mono text-gold-400" dir="ltr"></span>
+      </div>
+      <div class="space-y-1">
+        <label class="text-xs font-bold text-slate-300">مدة الحظر</label>
+        <select id="banDurationSelect" onchange="toggleCustomBanHours()" class="inp">
+          <option value="0">حظر دائم (حتى ترفع الحظر يدوياً)</option>
+          <option value="15m">15 دقيقة</option>
+          <option value="1h">ساعة واحدة</option>
+          <option value="6h">6 ساعات</option>
+          <option value="24h">24 ساعة (يوم كامل)</option>
+          <option value="72h">3 أيام</option>
+          <option value="168h">أسبوع واحد</option>
+          <option value="720h">شهر واحد</option>
+          <option value="custom">مدة مخصصة (بالساعات)</option>
+        </select>
+      </div>
+      <div id="banCustomHoursWrap" class="hidden space-y-1">
+        <label class="text-xs font-bold text-slate-300">عدد الساعات</label>
+        <input id="banCustomHours" type="number" min="0.5" step="0.5" value="2" class="inp" dir="ltr" />
+      </div>
+      <div class="space-y-1">
+        <label class="text-xs font-bold text-slate-300">سبب الحظر (سيظهر للشخص المحظور)</label>
+        <textarea id="banReasonInput" rows="3" class="inp" placeholder="مثال: محاولة فتح ملف طالب آخر بدون إذن..."></textarea>
+      </div>
+      <div class="flex gap-2">
+        <button type="button" onclick="confirmBanModal()" class="btn btn-red flex-1 bg-rose-600 text-white">تأكيد الحظر الآن</button>
+        <button type="button" onclick="closeBanModal()" class="btn btn-dark">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getDatabase, ref, onValue, set, update, remove, push } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+    const DEFAULT_ADMIN_HASH = "e62fcde875cfbc5be534692b671ccb48a0b6c76847dff625bf01d6605de8776c";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyBF9rxncKCZLmwEvshKsxCC2GF9c_mvlFg",
+      authDomain: "hasan-84bbd.firebaseapp.com",
+      databaseURL: "https://hasan-84bbd-default-rtdb.firebaseio.com",
+      projectId: "hasan-84bbd",
+      storageBucket: "hasan-84bbd.firebasestorage.app",
+      messagingSenderId: "709627055927",
+      appId: "1:709627055927:web:ec1907ee9470134eae54b2"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+
+    let gConfig = {};
+    let gSettings = {};
+    let gStudents = {};
+    let gSections = {};
+    let gVisits = {};
+    let gBannedDevs = {};
+    let gBannedIps = {};
+
+    const esc = (s) => String(s ?? '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    const ipKey = (ip) => String(ip || '').replace(/[^a-zA-Z0-9_-]/g, '_');
+
+    async function sha256Hex(plain) {
+      const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(plain)));
+      return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+
+    function toast(msg, type = 'ok') {
+      const box = document.getElementById('toastBox');
+      const el = document.createElement('div');
+      el.className = 'px-4 py-2.5 rounded-xl text-xs font-black text-center shadow-xl border ' +
+        (type === 'err' ? 'bg-rose-950/95 border-rose-500 text-rose-200' : 'bg-emerald-950/95 border-emerald-500 text-emerald-200');
+      el.textContent = msg;
+      box.appendChild(el);
+      setTimeout(() => el.remove(), 3200);
+    }
+
+    function fmtTime(ts) {
+      if (!ts) return '—';
+      try { return new Date(Number(ts)).toLocaleString('ar-SY', { dateStyle: 'short', timeStyle: 'short' }); } catch { return ''; }
+    }
+
+    function getTodayKey() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+    }
+
+    // ---------- Auth ----------
+    window.unlockAdmin = async () => {
+      const val = document.getElementById('adminLockInput').value;
+      const err = document.getElementById('adminLockError');
+      err.textContent = '';
+      if (!val) { err.textContent = 'أدخل كلمة السر أولاً'; return; }
+      const h = await sha256Hex(val);
+      const activeHash = gConfig.adminPanelPassHash || DEFAULT_ADMIN_HASH;
+      if (h === activeHash) {
+        sessionStorage.setItem('fajr_admin_unlocked', '1');
+        document.getElementById('adminLockScreen').classList.add('hidden');
+        document.getElementById('adminApp').classList.remove('hidden');
+        document.getElementById('adminLockInput').value = '';
+        toast('أهلاً بك في مركز التحكم الكامل');
+      } else {
+        err.textContent = 'كلمة السر غير صحيحة';
+      }
+    };
+
+    window.lockAdmin = () => {
+      sessionStorage.removeItem('fajr_admin_unlocked');
+      document.getElementById('adminApp').classList.add('hidden');
+      document.getElementById('adminLockScreen').classList.remove('hidden');
+    };
+
+    if (sessionStorage.getItem('fajr_admin_unlocked') === '1') {
+      document.getElementById('adminLockScreen').classList.add('hidden');
+      document.getElementById('adminApp').classList.remove('hidden');
+    }
+
+    // ---------- Tabs ----------
+    window.switchTab = (name) => {
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      const pan = document.getElementById('tab-' + name);
+      if (pan) pan.classList.remove('hidden');
+      const btn = document.querySelector(`.tab-btn[data-tab="${name}"]`);
+      if (btn) btn.classList.add('active');
+    };
+
+    // ---------- Live Firebase Listeners ----------
+    onValue(ref(db, 'fajr_knights/config'), (snap) => {
+      gConfig = snap.val() || {};
+      document.getElementById('connDot').className = 'inline-block w-2 h-2 rounded-full bg-emerald-400';
+      document.getElementById('connText').textContent = 'متصل لحظياً بالموقع الأساسي';
+      syncConfigInputs();
+      renderOverview();
+    }, () => {
+      document.getElementById('connDot').className = 'inline-block w-2 h-2 rounded-full bg-rose-500';
+      document.getElementById('connText').textContent = 'خطأ في الاتصال بـ Firebase';
+    });
+
+    onValue(ref(db, 'fajr_knights/settings'), (snap) => {
+      gSettings = snap.val() || {};
+      document.getElementById('setContestDays').value = gSettings.contestDays || 30;
+      document.getElementById('setStartDate').value = gSettings.startDate || '';
+      document.getElementById('setTgChatId').value = gSettings.tgChatId || '';
+      document.getElementById('setTgEndpoint').value = gSettings.tgEndpoint || '';
+    });
+
+    onValue(ref(db, 'fajr_knights/students'), (snap) => {
+      gStudents = snap.val() || {};
+      renderOverview();
+      renderStudentsAdmin();
+      renderDirectNotifySelect();
+    });
+
+    onValue(ref(db, 'fajr_knights/custom_sections'), (snap) => {
+      gSections = snap.val() || {};
+      renderSections();
+      renderOverview();
+    });
+
+    onValue(ref(db, 'fajr_knights/visits_log'), (snap) => {
+      gVisits = snap.val() || {};
+      renderVisitsList();
+      renderOverview();
+    });
+
+    onValue(ref(db, 'fajr_knights/banned_devices'), (snap) => {
+      gBannedDevs = snap.val() || {};
+      renderBannedList();
+      renderOverview();
+    });
+
+    onValue(ref(db, 'fajr_knights/banned_ips'), (snap) => {
+      gBannedIps = snap.val() || {};
+      renderBannedList();
+      renderOverview();
+    });
+
+    function syncConfigInputs() {
+      const c = gConfig;
+      document.getElementById('cfgMaintenance').checked = !!c.maintenanceMode;
+      document.getElementById('cfgLockScope').value = c.lockScope || 'all';
+      document.getElementById('cfgLockTitle').value = c.lockTitle || '';
+      document.getElementById('cfgLockMessage').value = c.lockMessage || '';
+      document.getElementById('cfgLockReturn').value = c.lockReturnTime || '';
+      const th = c.theme || {};
+      document.getElementById('thBg').value = th.bg || '#070d19';
+      document.getElementById('thCard').value = th.card || '#101b33';
+      document.getElementById('thPrimary').value = th.primary || '#f59e0b';
+      document.getElementById('thText').value = th.text || '#f1f5f9';
+      document.getElementById('cfgSiteTitle').value = c.siteTitle || '';
+      document.getElementById('cfgSiteSubtitle').value = c.siteSubtitle || '';
+      document.getElementById('cfgSupBtnText').value = c.supervisorBtnText || '';
+      document.getElementById('cfgParBtnText').value = c.parentsBtnText || '';
+      document.getElementById('cfgHideSup').checked = !!c.hideSupervisorBtn;
+      document.getElementById('cfgHidePar').checked = !!c.hideParentsBtn;
+      document.getElementById('cfgDisableSearch').checked = !!c.disableSearch;
+      const ann = c.announcement || {};
+      document.getElementById('annEnabled').checked = !!ann.enabled;
+      document.getElementById('annText').value = ann.text || '';
+      document.getElementById('annColor').value = ann.color || 'gold';
+      document.getElementById('annLink').value = ann.link || '';
+
+      const upd = c.updates || {};
+      document.getElementById('updEnabled').checked = upd.enabled !== false;
+      document.getElementById('updBadge').value = upd.badge || '';
+      document.getElementById('updTitle').value = upd.title || '';
+      document.getElementById('updItems').value = Array.isArray(upd.items) ? upd.items.join('\n') : '';
+
+      const badge = document.getElementById('siteStatusBadge');
+      const qBtn = document.getElementById('quickMaintBtn');
+      if (c.maintenanceMode) {
+        badge.className = 'px-2.5 py-1 rounded-full text-[11px] font-black bg-rose-500/20 text-rose-300 border border-rose-500/45';
+        badge.textContent = 'وضع الصيانة مفعّل';
+        qBtn.textContent = '✅ إعادة فتح الموقع للجميع';
+        qBtn.className = 'btn btn-green';
+      } else {
+        badge.className = 'px-2.5 py-1 rounded-full text-[11px] font-black bg-emerald-500/15 text-emerald-300 border border-emerald-500/35';
+        badge.textContent = 'الموقع يعمل';
+        qBtn.textContent = '🛠️ تفعيل وضع الصيانة فوراً';
+        qBtn.className = 'btn btn-red';
+      }
+    }
+
+    function renderOverview() {
+      const sts = Object.values(gStudents || {});
+      const today = getTodayKey();
+      let todayCount = 0;
+      let devTotal = 0;
+      sts.forEach(s => {
+        if (s.attendance && s.attendance[today]) todayCount++;
+        const activeDevs = Object.values(s.devices || {}).filter(d => d && !d.kicked);
+        devTotal += activeDevs.length;
+      });
+      const bannedCount = Object.values(gBannedDevs).filter(x => x && x.banned).length + Object.values(gBannedIps).filter(x => x && x.banned).length;
+      document.getElementById('statStudents').textContent = sts.length;
+      document.getElementById('statToday').textContent = todayCount;
+      document.getElementById('statStudentDevs').textContent = devTotal;
+      document.getElementById('statVisits').textContent = Object.keys(gVisits).length;
+      document.getElementById('statBanned').textContent = bannedCount;
+      document.getElementById('statSections').textContent = Object.keys(gSections).length;
+
+      const recent = Object.values(gVisits).sort((a,b) => (b.ts||0) - (a.ts||0)).slice(0, 5);
+      document.getElementById('overviewRecentVisits').innerHTML = recent.length
+        ? recent.map(v => `<div class="p-2.5 rounded-xl bg-navy-deep border border-navy-border flex flex-wrap justify-between gap-2">
+            <div><span class="font-black text-white">${esc(v.name || 'جهاز غير معروف')}</span> ${v.ip ? `<span class="text-gold-400 font-mono" dir="ltr">${esc(v.ip)}</span>` : ''} ${v.openedStudent ? `<span class="text-sky-300">• فتح ملف: ${esc(v.openedStudent)}</span>` : ''}</div>
+            <div class="text-slate-400">${esc(fmtTime(v.ts))}</div>
+          </div>`).join('')
+        : '<div class="text-slate-400">لا توجد زيارات مسجّلة بعد.</div>';
+    }
+
+    // ---------- Lock & Maintenance ----------
+    window.quickToggleMaintenance = async () => {
+      const next = !gConfig.maintenanceMode;
+      await update(ref(db, 'fajr_knights/config'), { maintenanceMode: next });
+      toast(next ? 'تم تفعيل وضع الصيانة وإيقاف الموقع' : 'تم إعادة فتح الموقع بنجاح');
+    };
+
+    window.saveLockConfig = async () => {
+      await update(ref(db, 'fajr_knights/config'), {
+        maintenanceMode: document.getElementById('cfgMaintenance').checked,
+        lockScope: document.getElementById('cfgLockScope').value,
+        lockTitle: document.getElementById('cfgLockTitle').value.trim(),
+        lockMessage: document.getElementById('cfgLockMessage').value.trim(),
+        lockReturnTime: document.getElementById('cfgLockReturn').value.trim()
+      });
+      toast('تم حفظ إعدادات القفل والصيانة وتطبيقها فوراً');
+    };
+
+    // ---------- Theme & Texts ----------
+    window.applyPresetTheme = (bg, card, primary, text) => {
+      document.getElementById('thBg').value = bg;
+      document.getElementById('thCard').value = card;
+      document.getElementById('thPrimary').value = primary;
+      document.getElementById('thText').value = text;
+    };
+
+    window.saveThemeConfig = async () => {
+      await update(ref(db, 'fajr_knights/config'), {
+        theme: {
+          bg: document.getElementById('thBg').value,
+          card: document.getElementById('thCard').value,
+          primary: document.getElementById('thPrimary').value,
+          text: document.getElementById('thText').value
+        },
+        siteTitle: document.getElementById('cfgSiteTitle').value.trim(),
+        siteSubtitle: document.getElementById('cfgSiteSubtitle').value.trim(),
+        supervisorBtnText: document.getElementById('cfgSupBtnText').value.trim(),
+        parentsBtnText: document.getElementById('cfgParBtnText').value.trim(),
+        hideSupervisorBtn: document.getElementById('cfgHideSup').checked,
+        hideParentsBtn: document.getElementById('cfgHidePar').checked,
+        disableSearch: document.getElementById('cfgDisableSearch').checked
+      });
+      toast('تم تحديث ألوان ونصوص الموقع الأساسي لحظياً');
+    };
+
+    window.resetThemeConfig = async () => {
+      await update(ref(db, 'fajr_knights/config'), {
+        theme: null,
+        siteTitle: '',
+        siteSubtitle: '',
+        supervisorBtnText: '',
+        parentsBtnText: '',
+        hideSupervisorBtn: false,
+        hideParentsBtn: false,
+        disableSearch: false
+      });
+      toast('تمت استعادة التصميم الأصلي للموقع');
+    };
+
+    // ---------- Custom Sections ----------
+    window.addCustomSection = async () => {
+      const title = document.getElementById('secTitle').value.trim();
+      const body = document.getElementById('secBody').value.trim();
+      if (!title && !body) { toast('اكتب عنواناً أو نصاً على الأقل', 'err'); return; }
+      await push(ref(db, 'fajr_knights/custom_sections'), {
+        title,
+        body,
+        icon: document.getElementById('secIcon').value.trim() || '📌',
+        location: document.getElementById('secLocation').value,
+        color: document.getElementById('secColor').value,
+        order: Number(document.getElementById('secOrder').value) || 1,
+        linkLabel: document.getElementById('secLinkLabel').value.trim(),
+        linkUrl: document.getElementById('secLinkUrl').value.trim(),
+        enabled: true,
+        ts: Date.now()
+      });
+      document.getElementById('secTitle').value = '';
+      document.getElementById('secBody').value = '';
+      document.getElementById('secLinkLabel').value = '';
+      document.getElementById('secLinkUrl').value = '';
+      toast('تمت إضافة الخانة وظهرت فوراً في الموقع');
+    };
+
+    window.toggleSection = async (id, cur) => {
+      await update(ref(db, 'fajr_knights/custom_sections/' + id), { enabled: !cur });
+    };
+
+    window.deleteSection = async (id) => {
+      if (!confirm('هل تريد حذف هذه الخانة من الموقع؟')) return;
+      await remove(ref(db, 'fajr_knights/custom_sections/' + id));
+      toast('تم حذف الخانة');
+    };
+
+    function renderSections() {
+      const locMap = { entry: 'واجهة الدخول', parents: 'بوابة الأهل', profile: 'ملف الطالب' };
+      const items = Object.entries(gSections).map(([id, v]) => ({ id, ...(v||{}) })).sort((a,b) => (a.order||99) - (b.order||99));
+      document.getElementById('sectionsList').innerHTML = items.length
+        ? items.map(it => `<div class="p-3 rounded-xl bg-navy-deep border border-navy-border flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div class="font-black text-white">${esc(it.icon||'📌')} ${esc(it.title)} <span class="text-[10px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-300">${esc(locMap[it.location]||it.location)}</span></div>
+              ${it.body ? `<div class="text-slate-400 mt-0.5">${esc(it.body)}</div>` : ''}
+            </div>
+            <div class="flex gap-1.5">
+              <button type="button" onclick="toggleSection('${esc(it.id)}', ${it.enabled !== false})" class="btn ${it.enabled !== false ? 'btn-green' : 'btn-dark'} text-[11px] py-1 px-2.5">${it.enabled !== false ? 'ظاهرة' : 'مخفية'}</button>
+              <button type="button" onclick="deleteSection('${esc(it.id)}')" class="btn btn-red text-[11px] py-1 px-2.5">حذف</button>
+            </div>
+          </div>`).join('')
+        : '<div class="text-slate-400">لا توجد خانات مخصصة بعد.</div>';
+    }
+
+    // ---------- Broadcast & Announcement ----------
+    window.sendBroadcast = async () => {
+      const title = document.getElementById('bcTitle').value.trim() || 'تنبيه عام من فرسان الفجر';
+      const body = document.getElementById('bcBody').value.trim();
+      if (!body) { toast('اكتب نص الرسالة أولاً', 'err'); return; }
+      const id = 'BC-' + Date.now();
+      await set(ref(db, 'fajr_knights/broadcasts/latest'), { id, title, body, ts: Date.now() });
+      document.getElementById('bcTitle').value = '';
+      document.getElementById('bcBody').value = '';
+      toast('تم بث الرسالة لجميع الأجهزة الآن');
+    };
+
+    window.saveAnnouncement = async () => {
+      await update(ref(db, 'fajr_knights/config'), {
+        announcement: {
+          enabled: document.getElementById('annEnabled').checked,
+          text: document.getElementById('annText').value.trim(),
+          color: document.getElementById('annColor').value,
+          link: document.getElementById('annLink').value.trim()
+        }
+      });
+      toast('تم تحديث شريط الإعلان العلوي');
+    };
+
+    window.saveUpdatesConfig = async () => {
+      const raw = document.getElementById('updItems').value || '';
+      const items = raw.split('\n').map(x => x.trim()).filter(Boolean);
+      await update(ref(db, 'fajr_knights/config'), {
+        updates: {
+          enabled: document.getElementById('updEnabled').checked,
+          badge: document.getElementById('updBadge').value.trim() || 'التحديث الجديد',
+          title: document.getElementById('updTitle').value.trim() || 'أبرز الإضافات في مسابقة فرسان الفجر',
+          items
+        }
+      });
+      toast('تم حفظ التحديثات الجديدة وتظهر الآن في الموقع');
+    };
+
+    function renderDirectNotifySelect() {
+      const sel = document.getElementById('directNotifyStudent');
+      const cur = sel.value;
+      const list = Object.entries(gStudents).map(([id, v]) => ({ id, name: (v&&v.name)||id })).sort((a,b) => a.name.localeCompare(b.name, 'ar'));
+      sel.innerHTML = list.map(s => `<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('');
+      if (cur) sel.value = cur;
+    }
+
+    window.sendDirectStudentNotify = async () => {
+      const sid = document.getElementById('directNotifyStudent').value;
+      const title = document.getElementById('directNotifyTitle').value.trim() || 'رسالة من المشرف العام';
+      const body = document.getElementById('directNotifyBody').value.trim();
+      if (!sid || !body) { toast('اختر طالباً واكتب نص الإشعار', 'err'); return; }
+      await set(ref(db, 'fajr_knights/students/' + sid + '/lastNotify'), { id: 'N-' + Date.now(), title, body, ts: Date.now() });
+      document.getElementById('directNotifyTitle').value = '';
+      document.getElementById('directNotifyBody').value = '';
+      toast('تم إرسال الإشعار لملف الطالب');
+    };
+
+    // ---------- Devices, Visits & Bans ----------
+    let pendingBan = null;
+
+    function isBanActive(rec) {
+      if (!rec || !rec.banned) return false;
+      const until = Number(rec.bannedUntil || 0);
+      return until === 0 || Date.now() < until;
+    }
+
+    function fmtBanDuration(rec) {
+      const until = Number((rec && rec.bannedUntil) || 0);
+      if (!until) return 'دائم';
+      if (Date.now() >= until) return 'منتهي';
+      return 'حتى ' + fmtTime(until);
+    }
+
+    window.toggleCustomBanHours = () => {
+      const sel = document.getElementById('banDurationSelect').value;
+      document.getElementById('banCustomHoursWrap').classList.toggle('hidden', sel !== 'custom');
+    };
+
+    window.openBanModal = (type, target, label) => {
+      if (!target) return;
+      pendingBan = { type, target };
+      document.getElementById('banTargetLabel').textContent = label || target;
+      document.getElementById('banDurationSelect').value = '0';
+      document.getElementById('banCustomHoursWrap').classList.add('hidden');
+      document.getElementById('banReasonInput').value = '';
+      document.getElementById('banModal').classList.remove('hidden');
+    };
+
+    window.closeBanModal = () => {
+      pendingBan = null;
+      document.getElementById('banModal').classList.add('hidden');
+    };
+
+    function calcBannedUntil(selVal) {
+      const now = Date.now();
+      if (selVal === '0') return 0;
+      if (selVal === '15m') return now + 15 * 60 * 1000;
+      if (selVal === 'custom') {
+        const hrs = Math.max(0.1, Number(document.getElementById('banCustomHours').value) || 1);
+        return now + Math.round(hrs * 3600 * 1000);
+      }
+      const m = String(selVal).match(/^(\d+)h$/);
+      if (m) return now + Number(m[1]) * 3600 * 1000;
+      return 0;
+    }
+
+    window.confirmBanModal = async () => {
+      if (!pendingBan) return;
+      const selVal = document.getElementById('banDurationSelect').value;
+      const bannedUntil = calcBannedUntil(selVal);
+      const reason = document.getElementById('banReasonInput').value.trim() || 'غير مسموح لهذا الجهاز بدخول الموقع.';
+      if (pendingBan.type === 'ip') {
+        await window.banIp(pendingBan.target, reason, bannedUntil);
+      } else {
+        await window.banDevice(pendingBan.target, reason, bannedUntil);
+      }
+      window.closeBanModal();
+      const smId = document.getElementById('smId').value;
+      if (smId && !document.getElementById('studentModal').classList.contains('hidden')) {
+        renderStudentModalDevices(smId);
+      }
+    };
+
+    window.banDevice = async (devId, reason = 'تم حظر هذا الجهاز من قِبل إدارة المسجد.', bannedUntil = 0) => {
+      if (!devId) return;
+      await set(ref(db, 'fajr_knights/banned_devices/' + devId), { banned: true, reason, bannedUntil, ts: Date.now() });
+      toast('تم حظر الجهاز: ' + devId);
+    };
+
+    window.banIp = async (ip, reason = 'تم حظر هذا الاتصال (IP) من قِبل إدارة المسجد.', bannedUntil = 0) => {
+      if (!ip) return;
+      await set(ref(db, 'fajr_knights/banned_ips/' + ipKey(ip)), { ip, banned: true, reason, bannedUntil, ts: Date.now() });
+      toast('تم حظر عنوان IP: ' + ip);
+    };
+
+    window.unbanDevice = async (devId) => {
+      await remove(ref(db, 'fajr_knights/banned_devices/' + devId));
+      toast('تم رفع الحظر عن الجهاز');
+      const smId = document.getElementById('smId').value;
+      if (smId && !document.getElementById('studentModal').classList.contains('hidden')) {
+        renderStudentModalDevices(smId);
+      }
+    };
+
+    window.unbanIp = async (k) => {
+      await remove(ref(db, 'fajr_knights/banned_ips/' + k));
+      toast('تم رفع الحظر عن عنوان IP');
+    };
+
+    window.manualBan = async () => {
+      const val = document.getElementById('manualBanVal').value.trim();
+      if (!val) return;
+      const isIp = /^\d{1,3}(\.\d{1,3}){3}$/.test(val) || val.includes(':');
+      window.openBanModal(isIp ? 'ip' : 'device', val, val);
+      document.getElementById('banReasonInput').value = document.getElementById('manualBanReason').value.trim();
+      document.getElementById('manualBanVal').value = '';
+      document.getElementById('manualBanReason').value = '';
+    };
+
+    window.clearVisitsLog = async () => {
+      if (!confirm('هل تريد مسح سجل الزيارات بالكامل؟')) return;
+      await remove(ref(db, 'fajr_knights/visits_log'));
+      toast('تم مسح سجل الزيارات');
+    };
+
+    function renderVisitsList() {
+      const q = (document.getElementById('visitsSearch').value || '').trim().toLowerCase();
+      const items = Object.entries(gVisits).map(([k, v]) => ({ k, ...(v||{}) }))
+        .sort((a,b) => (b.ts||0) - (a.ts||0))
+        .filter(v => !q || JSON.stringify(v).toLowerCase().includes(q));
+
+      document.getElementById('visitsList').innerHTML = items.length
+        ? items.map(v => `<div class="p-3 rounded-xl bg-navy-deep border border-navy-border space-y-2">
+            <div class="flex flex-wrap items-start justify-between gap-2">
+              <div class="space-y-0.5 text-xs">
+                <div class="font-black text-white">${esc(v.name || 'جهاز غير معروف')} <span class="text-[10px] font-mono text-slate-400" dir="ltr">${esc(v.deviceId||'')}</span></div>
+                <div class="text-gold-400 font-bold" dir="ltr">
+                  ${v.ip ? `IP: ${esc(v.ip)}` : 'IP: غير متاح'}
+                  ${v.city || v.country ? ` • ${esc([v.city, v.country].filter(Boolean).join(', '))}` : ''}
+                </div>
+                <div class="text-[11px] text-slate-400">
+                  ${v.isp ? `المزوّد: ${esc(v.isp)} • ` : ''}
+                  ${v.screen ? `الشاشة: ${esc(v.screen)} • ` : ''}
+                  ${v.connection ? `الاتصال: ${esc(v.connection)} • ` : ''}
+                  ${esc(fmtTime(v.ts))}
+                </div>
+                ${v.openedStudent ? `<div class="text-[11px] font-black text-sky-300">🔓 فتح ملف الطالب: ${esc(v.openedStudent)}</div>` : ''}
+              </div>
+              <div class="flex flex-wrap gap-1.5">
+                ${v.deviceId ? (isBanActive(gBannedDevs[v.deviceId])
+                  ? `<button type="button" onclick="unbanDevice('${esc(v.deviceId)}')" class="btn btn-green text-[10px] py-1 px-2.5">رفع الحظر</button>`
+                  : `<button type="button" onclick="openBanModal('device','${esc(v.deviceId)}','${esc(v.name || v.deviceId)}')" class="btn btn-red text-[10px] py-1 px-2.5">حظر الجهاز</button>`) : ''}
+                ${v.ip ? (isBanActive(gBannedIps[ipKey(v.ip)])
+                  ? `<button type="button" onclick="unbanIp('${esc(ipKey(v.ip))}')" class="btn btn-green text-[10px] py-1 px-2.5">رفع حظر IP</button>`
+                  : `<button type="button" onclick="openBanModal('ip','${esc(v.ip)}','IP: ${esc(v.ip)}')" class="btn btn-dark text-[10px] py-1 px-2.5 border-rose-500/40 text-rose-300">حظر IP</button>`) : ''}
+              </div>
+            </div>
+          </div>`).join('')
+        : '<div class="text-xs text-slate-400 text-center py-4">لا توجد زيارات مطابقة.</div>';
+    }
+
+    function renderBannedList() {
+      const devs = Object.entries(gBannedDevs).filter(([,v]) => v && v.banned);
+      const ips = Object.entries(gBannedIps).filter(([,v]) => v && v.banned);
+      const html = [
+        ...devs.map(([id, v]) => `<div class="p-2.5 rounded-xl bg-rose-950/30 border border-rose-500/35 flex flex-wrap items-center justify-between gap-2"><div><span class="font-mono font-black text-rose-200" dir="ltr">${esc(id)}</span> <span class="text-[10px] px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-200 font-bold">${esc(fmtBanDuration(v))}</span> <span class="text-slate-400">• ${esc(v.reason||'')}</span></div><button type="button" onclick="unbanDevice('${esc(id)}')" class="btn btn-green text-[10px] py-1 px-2">رفع الحظر</button></div>`),
+        ...ips.map(([k, v]) => `<div class="p-2.5 rounded-xl bg-rose-950/30 border border-rose-500/35 flex flex-wrap items-center justify-between gap-2"><div><span class="font-mono font-black text-rose-200" dir="ltr">IP: ${esc(v.ip||k)}</span> <span class="text-[10px] px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-200 font-bold">${esc(fmtBanDuration(v))}</span> <span class="text-slate-400">• ${esc(v.reason||'')}</span></div><button type="button" onclick="unbanIp('${esc(k)}')" class="btn btn-green text-[10px] py-1 px-2">رفع الحظر</button></div>`)
+      ];
+      document.getElementById('bannedList').innerHTML = html.length ? html.join('') : '<div class="text-slate-400">لا توجد أجهزة أو عناوين محظورة حالياً.</div>';
+    }
+
+    // ---------- Passcodes & Students ----------
+    window.updateSupervisorPass = async () => {
+      const np = document.getElementById('newSupPass').value.trim();
+      if (!np) { toast('اكتب رمز المشرفين الجديد', 'err'); return; }
+      const h = await sha256Hex(np);
+      await update(ref(db, 'fajr_knights/config'), { supervisorPassHash: h });
+      document.getElementById('newSupPass').value = '';
+      toast('تم تغيير قفل المشرفين وتشفيره بـ SHA-256 فوراً');
+    };
+
+    window.updateAdminPass = async () => {
+      const np = document.getElementById('newAdminPass').value.trim();
+      if (!np || np.length < 4) { toast('اختر كلمة سر من 4 خانات على الأقل', 'err'); return; }
+      const h = await sha256Hex(np);
+      await update(ref(db, 'fajr_knights/config'), { adminPanelPassHash: h });
+      document.getElementById('newAdminPass').value = '';
+      toast('تم تغيير كلمة سر مركز التحكم الخاص');
+    };
+
+    window.saveContestSettings = async () => {
+      await update(ref(db, 'fajr_knights/settings'), {
+        contestDays: Number(document.getElementById('setContestDays').value) || 30,
+        startDate: document.getElementById('setStartDate').value || '',
+        tgChatId: document.getElementById('setTgChatId').value.trim(),
+        tgEndpoint: document.getElementById('setTgEndpoint').value.trim()
+      });
+      toast('تم حفظ إعدادات المسابقة وتلجرام');
+    };
+
+    function renderStudentsAdmin() {
+      const q = (document.getElementById('studentsSearch').value || '').trim().toLowerCase();
+      const list = Object.entries(gStudents).map(([id, s]) => ({ id, ...(s||{}) }))
+        .filter(s => !q || (s.name||'').toLowerCase().includes(q) || (s.id||'').toLowerCase().includes(q) || (s.passcode||'').toLowerCase().includes(q))
+        .sort((a,b) => (a.name||'').localeCompare(b.name||'', 'ar'));
+      document.getElementById('totalStudentsCount').textContent = `${list.length} طالب`;
+      document.getElementById('studentsAdminList').innerHTML = list.map(s => {
+        const activeDevs = Object.values(s.devices || {}).filter(d => d && !d.kicked);
+        const days = Object.values(s.attendance || {}).filter(Boolean).length;
+        return `<div class="p-3 rounded-xl bg-navy-deep border border-navy-border flex flex-wrap items-center justify-between gap-2">
+          <div class="space-y-0.5">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="font-black text-white text-sm">${esc(s.name)}</span>
+              <span class="text-[11px] font-black px-2 py-0.5 rounded-full ${activeDevs.length ? 'bg-sky-500/20 text-sky-300 border border-sky-500/40' : 'bg-slate-800 text-slate-400'}">📱 ${activeDevs.length} أجهزة</span>
+              <span class="text-[11px] font-bold text-emerald-400">حضور: ${days}</span>
+            </div>
+            <div class="text-[11px] text-slate-400">الكود: <span class="font-mono" dir="ltr">${esc(s.id)}</span> • كلمة السر: <span class="text-gold-400 font-bold">${esc(s.passcode || 'غير محددة')}</span></div>
+          </div>
+          <button type="button" onclick="openStudentModal('${esc(s.id)}')" class="btn btn-gold text-xs py-1.5 px-3">إدارة الملف والأجهزة</button>
+        </div>`;
+      }).join('');
+    }
+
+    window.openStudentModal = (id) => {
+      const s = gStudents[id];
+      if (!s) return;
+      document.getElementById('smId').value = id;
+      document.getElementById('smTitle').textContent = 'تعديل: ' + (s.name || id);
+      document.getElementById('smName').value = s.name || '';
+      document.getElementById('smPass').value = s.passcode || '';
+      document.getElementById('smBehavior').value = s.behavior || '';
+      document.getElementById('smNote').value = s.parentNote || '';
+      renderStudentModalDevices(id);
+      document.getElementById('studentModal').classList.remove('hidden');
+    };
+
+    window.closeStudentModal = () => {
+      document.getElementById('studentModal').classList.add('hidden');
+    };
+
+    function renderStudentModalDevices(id) {
+      const s = gStudents[id] || {};
+      const devs = Object.entries(s.devices || {}).map(([dk, v]) => ({ dk, ...(v||{}) })).filter(d => !d.kicked);
+      document.getElementById('smDevCount').textContent = `${devs.length} جهاز نشط`;
+      document.getElementById('smDevicesList').innerHTML = devs.length
+        ? devs.map(d => `<div class="p-2.5 rounded-xl bg-navy-bg border border-navy-border flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div class="font-black text-white">${esc(d.name || d.dk)}</div>
+              <div class="text-[10px] text-slate-400">${d.ip ? `IP: ${esc(d.ip)} • ` : ''}${d.city ? esc(d.city) + ' • ' : ''}${esc(fmtTime(d.lastLogin || d.ts))}</div>
+            </div>
+            <div class="flex gap-1">
+              <button type="button" onclick="kickDev('${esc(id)}','${esc(d.dk)}')" class="btn btn-dark text-[10px] py-1 px-2 border-amber-500/40 text-amber-300">طرد</button>
+              ${isBanActive(gBannedDevs[d.dk])
+                ? `<button type="button" onclick="unbanDevice('${esc(d.dk)}')" class="btn btn-green text-[10px] py-1 px-2">رفع الحظر</button>`
+                : `<button type="button" onclick="openBanModal('device','${esc(d.dk)}','${esc(d.name || d.dk)}')" class="btn btn-red text-[10px] py-1 px-2">حظر</button>`}
+            </div>
+          </div>`).join('')
+        : '<div class="text-slate-400">لا توجد أجهزة داخلة حالياً في هذا الملف.</div>';
+    }
+
+    window.kickDev = async (sid, devId) => {
+      await update(ref(db, `fajr_knights/students/${sid}/devices/${devId}`), { kicked: true, kickedAt: Date.now() });
+      toast('تم طرد الجهاز من ملف الطالب');
+      renderStudentModalDevices(sid);
+    };
+
+    window.saveStudentModal = async () => {
+      const id = document.getElementById('smId').value;
+      if (!id) return;
+      await update(ref(db, 'fajr_knights/students/' + id), {
+        name: document.getElementById('smName').value.trim(),
+        passcode: document.getElementById('smPass').value.trim(),
+        behavior: document.getElementById('smBehavior').value,
+        parentNote: document.getElementById('smNote').value.trim()
+      });
+      toast('تم حفظ تعديلات الطالب وتحديثها بالموقع فوراً');
+      closeStudentModal();
+    };
+
+    window.deleteStudentModal = async () => {
+      const id = document.getElementById('smId').value;
+      if (!id || !confirm('هل أنت متأكد من حذف هذا الطالب نهائياً؟')) return;
+      await remove(ref(db, 'fajr_knights/students/' + id));
+      toast('تم حذف الطالب');
+      closeStudentModal();
+    };
+
+    // ---------- Export Backup ----------
+    window.exportBackupJson = () => {
+      const data = { exportedAt: new Date().toISOString(), config: gConfig, settings: gSettings, students: gStudents, custom_sections: gSections, banned_devices: gBannedDevs, banned_ips: gBannedIps };
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `fajr_backup_${getTodayKey()}.json`;
+      a.click();
+      toast('تم تنزيل النسخة الاحتياطية');
+    };
+  </script>
+</body>
+</html>
